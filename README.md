@@ -101,3 +101,29 @@ Base URL: `http://localhost:8086/api/v1/documents`
 - **Compile:** `.\mvnw.cmd compile`
 - **Run Service:** `.\mvnw.cmd spring-boot:run`
 - **Swagger Documentation:** `http://localhost:8086/swagger-ui.html`
+
+---
+
+## Error Handling
+
+All errors return a standardized JSON body (ErrorResponse) through GlobalExceptionHandler:
+
+- `404 Not Found`: resource does not exist (ResourceNotFoundException).
+- `400 Bad Request`: validation failure, with per-field details in alidationErrors.
+- `500 Internal Server Error`: generic message, stack traces are only written to the log.
+
+## Configuration & Profiles
+
+- `dev` (default): SQL logging and DEBUG logs.
+- `prod`: quiet logs, Swagger UI disabled.
+- Database settings come from environment variables (DB_URL, DB_USERNAME, DB_PASSWORD). Copy `.env.example` to `.env` and set real values.
+- Select a profile with SPRING_PROFILES_ACTIVE=prod.
+
+## Docker
+
+`docker compose up --build` starts MySQL (host port 3307) and the service (port 8086).
+
+## Tests & CI
+
+- Run tests: `.\mvnw.cmd test` (17 tests: service unit tests, controller MockMvc tests, context load).
+- GitHub Actions workflow in `.github/workflows/ci.yml` builds and tests on every push and pull request.

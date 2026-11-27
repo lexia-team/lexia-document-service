@@ -1,0 +1,33 @@
+services:
+  lexia-document-db:
+    image: mysql:8.0
+    container_name: lexia-document-db
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change_me}
+      MYSQL_DATABASE: lexia_document_db
+    ports:
+      - "3307:3306"
+    volumes:
+      - document-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  document-service:
+    build: .
+    container_name: lexia-document-service
+    depends_on:
+      lexia-document-db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      DB_URL: jdbc:mysql://lexia-document-db:3306/lexia_document_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change_me}
+    ports:
+      - "8086:8086"
+
+volumes:
+  document-db-data:

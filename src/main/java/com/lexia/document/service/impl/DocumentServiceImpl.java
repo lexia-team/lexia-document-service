@@ -3,6 +3,7 @@ package com.lexia.document.service.impl;
 import com.lexia.document.dto.CreateDocumentRequest;
 import com.lexia.document.dto.DocumentResponse;
 import com.lexia.document.dto.UpdateDocumentStatusRequest;
+import com.lexia.document.exception.ResourceNotFoundException;
 import com.lexia.document.model.Document;
 import com.lexia.document.model.DocumentStatus;
 import com.lexia.document.repository.DocumentRepository;
@@ -14,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Year;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
@@ -64,7 +64,7 @@ public class DocumentServiceImpl implements DocumentService {
     @Transactional(readOnly = true)
     public DocumentResponse getDocumentById(Long id) {
         Document document = documentRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("Document not found with ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Document not found with ID: " + id));
         return mapToResponse(document);
     }
 
@@ -72,7 +72,7 @@ public class DocumentServiceImpl implements DocumentService {
     @Transactional(readOnly = true)
     public DocumentResponse getDocumentByCode(String documentCode) {
         Document document = documentRepository.findByDocumentCode(documentCode)
-                .orElseThrow(() -> new NoSuchElementException("Document not found with code: " + documentCode));
+                .orElseThrow(() -> new ResourceNotFoundException("Document not found with code: " + documentCode));
         return mapToResponse(document);
     }
 
@@ -98,7 +98,7 @@ public class DocumentServiceImpl implements DocumentService {
     @Transactional
     public DocumentResponse updateDocumentStatus(Long id, UpdateDocumentStatusRequest request) {
         Document document = documentRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("Document not found with ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Document not found with ID: " + id));
 
         log.info("Updating document {} status from {} to {}", document.getDocumentCode(), document.getStatus(), request.getStatus());
         document.setStatus(request.getStatus());
@@ -111,7 +111,7 @@ public class DocumentServiceImpl implements DocumentService {
     @Transactional
     public void deleteDocument(Long id) {
         Document document = documentRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("Document not found with ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Document not found with ID: " + id));
         documentRepository.delete(document);
         log.info("Document deleted with ID: {}", id);
     }
