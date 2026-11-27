@@ -3,6 +3,7 @@ package com.lexia.document.service.impl;
 import com.lexia.document.dto.CreateDocumentRequest;
 import com.lexia.document.dto.DocumentResponse;
 import com.lexia.document.dto.UpdateDocumentStatusRequest;
+import com.lexia.document.exception.InvalidDocumentStateException;
 import com.lexia.document.exception.ResourceNotFoundException;
 import com.lexia.document.model.Document;
 import com.lexia.document.model.DocumentStatus;
@@ -99,6 +100,12 @@ public class DocumentServiceImpl implements DocumentService {
     public DocumentResponse updateDocumentStatus(Long id, UpdateDocumentStatusRequest request) {
         Document document = documentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Document not found with ID: " + id));
+
+        if (!document.getStatus().canTransitionTo(request.getStatus())) {
+            throw new InvalidDocumentStateException(String.format(
+                    "Invalid status transition from %s to %s. Allowed: %s",
+                    document.getStatus(), request.getStatus(), document.getStatus().allowedTransitions()));
+        }
 
         log.info("Updating document {} status from {} to {}", document.getDocumentCode(), document.getStatus(), request.getStatus());
         document.setStatus(request.getStatus());

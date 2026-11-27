@@ -127,3 +127,33 @@ All errors return a standardized JSON body (ErrorResponse) through GlobalExcepti
 
 - Run tests: `.\mvnw.cmd test` (17 tests: service unit tests, controller MockMvc tests, context load).
 - GitHub Actions workflow in `.github/workflows/ci.yml` builds and tests on every push and pull request.
+
+---
+
+## Observability
+
+- Actuator: `/actuator/health`, `/actuator/health/liveness` and `/actuator/health/readiness` (Docker / Kubernetes probes). The Dockerfile includes a `HEALTHCHECK`.
+- Every request gets a `traceId` (reuses the `X-Request-Id` header sent by the gateway, or generates one). It appears in every log line (`logback-spring.xml`) and is returned in the `X-Request-Id` response header.
+
+## Document Status Rules
+
+Status changes are validated by `DocumentStatus.canTransitionTo`; invalid changes return `400`:
+
+| From | Allowed targets |
+| :--- | :--- |
+| `DRAFT` | `UNDER_REVIEW`, `APPROVED`, `ARCHIVED` |
+| `UNDER_REVIEW` | `DRAFT`, `APPROVED`, `ARCHIVED` |
+| `APPROVED` | `ARCHIVED` |
+| `ARCHIVED` | none (terminal) |
+
+## Optional Gateway Token
+
+Set the `GATEWAY_TOKEN` environment variable to require the header `X-Gateway-Token` on `/api/**` requests (so only the API Gateway can call this service). If empty (default) it is disabled, so Swagger and Postman keep working.
+
+## Integration Tests
+
+`DocumentRepositoryIntegrationTest` runs against a real MySQL schema (`lexia_document_test_db`), verifying the Flyway migration, Hibernate `validate` and the repository queries. Override the connection with `TEST_DB_URL`, `TEST_DB_USERNAME` and `TEST_DB_PASSWORD`. The CI workflow starts a MySQL service for these tests. Total: 31 tests.
+
+## Future Work
+
+Binary file storage (PDF/DOCX on S3 or MinIO) and JWT/OAuth2 validation are planned for later phases; this service currently manages document metadata and lifecycle.

@@ -3,6 +3,7 @@ package com.lexia.document.service;
 import com.lexia.document.dto.CreateDocumentRequest;
 import com.lexia.document.dto.DocumentResponse;
 import com.lexia.document.dto.UpdateDocumentStatusRequest;
+import com.lexia.document.exception.InvalidDocumentStateException;
 import com.lexia.document.exception.ResourceNotFoundException;
 import com.lexia.document.model.Document;
 import com.lexia.document.model.DocumentStatus;
@@ -167,6 +168,21 @@ class DocumentServiceImplTest {
 
         assertThat(response.getStatus()).isEqualTo(DocumentStatus.APPROVED);
         verify(documentRepository, times(1)).save(sampleDocument);
+    }
+
+    @Test
+    @DisplayName("Should reject an invalid status transition (ARCHIVED is terminal)")
+    void shouldRejectInvalidStatusTransition() {
+        sampleDocument.setStatus(DocumentStatus.ARCHIVED);
+        UpdateDocumentStatusRequest updateRequest = UpdateDocumentStatusRequest.builder()
+                .status(DocumentStatus.DRAFT)
+                .build();
+        when(documentRepository.findById(1L)).thenReturn(Optional.of(sampleDocument));
+
+        assertThatThrownBy(() -> documentService.updateDocumentStatus(1L, updateRequest))
+                .isInstanceOf(InvalidDocumentStateException.class)
+                .hasMessageContaining("Invalid status transition from ARCHIVED to DRAFT");
+        verify(documentRepository, never()).save(any(Document.class));
     }
 
     @Test
